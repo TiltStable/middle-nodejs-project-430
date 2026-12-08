@@ -1,0 +1,7 @@
+node_modules/
+public/assets/
+public/index.html
+coverage/
+.env
+MEMORY.md
+*.log

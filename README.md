@@ -13,20 +13,41 @@
 
 ## Стек
 
-- JavaScript
+- TypeScript (без сборки: Node исполняет `.ts` напрямую, нужен Node >= 26)
+- Fastify 5 + @fastify/static (раздача статики и SPA-fallback)
+- Фронтенд Хекслета: npm-пакет @hexlet/js-flight-booking-frontend (готовая сборка)
+- Тесты: vitest; линт: oxlint + oxfmt; проверка типов: tsc
 
 ## Установка
-
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
 
 ```bash
 git clone https://github.com/TiltStable/middle-nodejs-project-430.git
 cd middle-nodejs-project-430
+make install
+make build
 ```
+
+`make install` ставит зависимости через `npm ci`, `make build` раскладывает статику
+фронтенда из пакета в `public/`. Переменная окружения `DATABASE_URL` понадобится
+на шаге подключения базы данных.
 
 ## Использование
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+```bash
+make start
+```
+
+Сервер слушает `PORT` (по умолчанию 8080) на `0.0.0.0`. Фронтенд открывается
+на `/`, `/booking/<id рейса>` и `/lookup`; API — под `/api/...`:
+
+```bash
+curl http://localhost:8080/api/health
+# {"status":"ok"}
+```
+
+Проверки качества: `make lint` (oxlint, oxfmt, tsc) и `make test` (vitest).
+
+<!-- Запись asciinema добавляется по мере развития проекта — именно это смотрит работодатель -->
 
 ---
 

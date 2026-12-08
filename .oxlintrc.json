@@ -1,0 +1,7 @@
+{
+  "categories": {
+    "correctness": "error"
+  },
+  "plugins": ["unicorn", "oxc", "import", "promise", "node", "vitest"],
+  "ignorePatterns": ["node_modules/**", "public/**", "coverage/**"]
+}
