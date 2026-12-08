@@ -65,6 +65,11 @@ curl "http://localhost:8080/api/flights?origin=MOW&destination=LED&date=2026-12-
 # [{"id":"fl_...","flightNumber":"SU1000","airline":{...},"origin":{...},...
 curl http://localhost:8080/api/flights/fl_0_20261210_0
 # рейс целиком; неизвестный идентификатор — 404 {"code":"not_found",...}
+curl -X POST http://localhost:8080/api/bookings \
+  -H "Content-Type: application/json" \
+  -d '{"flightId":"fl_0_20261210_0","contact":{"email":"ivan@example.com","phone":"+79991234567"},"passengers":[{"firstName":"Иван","lastName":"Петров","dateOfBirth":"1990-05-20","documentNumber":"1"}]}'
+# 201 {"code":"L2XK9B","status":"confirmed","totalPrice":{"amount":3000,"currency":"RUB"},...
+# пустой passengers / незаполненное поле / неизвестный flightId — 400
 ```
 
 Проверки качества: `make lint` (oxlint, oxfmt, tsc) и `make test` (vitest;

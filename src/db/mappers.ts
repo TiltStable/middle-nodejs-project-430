@@ -26,6 +26,60 @@ export interface FlightApi {
 }
 
 const PRICE_CURRENCY = 'RUB';
+export { PRICE_CURRENCY };
+
+export interface BookingRecordRow {
+  code: string;
+  status: 'confirmed' | 'cancelled';
+  totalPriceAmount: number;
+  totalPriceCurrency: string;
+  contactEmail: string;
+  contactPhone: string;
+  createdAt: Date;
+}
+
+export interface PassengerRecordRow {
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  documentNumber: string;
+}
+
+export interface BookingApi {
+  code: string;
+  status: string;
+  flight: FlightApi;
+  passengers: {
+    firstName: string;
+    lastName: string;
+    dateOfBirth: string;
+    documentNumber: string;
+  }[];
+  contact: { email: string; phone: string };
+  totalPrice: { amount: number; currency: string };
+  createdAt: string;
+}
+
+export function bookingToApi(
+  booking: BookingRecordRow,
+  flight: FlightRow,
+  passengers: PassengerRecordRow[],
+): BookingApi {
+  return {
+    code: booking.code,
+    status: booking.status,
+    flight: flightToApi(flight),
+    passengers: passengers.map((passenger) => ({
+      firstName: passenger.firstName,
+      lastName: passenger.lastName,
+      dateOfBirth: passenger.dateOfBirth,
+      documentNumber: passenger.documentNumber,
+    })),
+    contact: { email: booking.contactEmail, phone: booking.contactPhone },
+    totalPrice: { amount: booking.totalPriceAmount, currency: booking.totalPriceCurrency },
+    createdAt: booking.createdAt.toISOString(),
+  };
+}
 
 export function flightToApi(row: FlightRow): FlightApi {
   return {

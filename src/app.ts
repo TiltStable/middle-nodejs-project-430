@@ -6,6 +6,7 @@ import Fastify from 'fastify';
 
 import type { Db } from './db/index.ts';
 import { registerErrorHandler } from './errors.ts';
+import { registerBookingsRoutes } from './routes/bookings.ts';
 import { registerCitiesRoutes } from './routes/cities.ts';
 import { registerFlightsRoutes } from './routes/flights.ts';
 
@@ -31,7 +32,7 @@ export function createApp(options: CreateAppOptions = {}) {
 
   registerCitiesRoutes(app, options.db);
   registerFlightsRoutes(app, options.db);
-  // future: bookings routes take the same db handle
+  registerBookingsRoutes(app, options.db);
 
   registerErrorHandler(app);
 

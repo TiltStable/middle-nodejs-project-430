@@ -1,8 +1,11 @@
+import { randomInt } from 'node:crypto';
 import { and, asc, eq, gte, lt } from 'drizzle-orm';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import type { Db } from './index.ts';
-import { airlines, cities, flights } from './schema.ts';
+import { PRICE_CURRENCY } from './mappers.ts';
+import { airlines, bookings, cities, flights, passengers } from './schema.ts';
 
 export interface CityRow {
   code: string;
@@ -96,4 +99,102 @@ export function getFlightById(db: Db, id: string): Promise<FlightRow | undefined
     .where(eq(flights.id, id))
     .limit(1)
     .then((rows) => rows[0]);
+}
+
+export interface BookingPassengerInput {
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  documentNumber: string;
+}
+
+export interface CreateBookingInput {
+  contact: { email: string; phone: string };
+  passengers: BookingPassengerInput[];
+}
+
+export interface BookingRecord {
+  booking: typeof bookings.$inferSelect;
+  passengers: BookingPassengerInput[];
+  flight: FlightRow;
+}
+
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CODE_LENGTH = 6;
+const MAX_CODE_ATTEMPTS = 5;
+
+// Dictation-friendly alphabet: no 0/O and 1/I (course hint, real-world practice).
+// Generated codes are a subset of the contract pattern ^[A-Z0-9]{6}$.
+function generateBookingCode(): string {
+  let code = '';
+  for (let index = 0; index < CODE_LENGTH; index++) {
+    code += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
+  }
+  return code;
+}
+
+// drizzle wraps query errors in DrizzleQueryError with the original pg error
+// in .cause (session.js), so the unique-violation code lives one level deep.
+// The only unique constraint inside this transaction is the bookings PK.
+function isBookingCodeCollision(error: unknown): boolean {
+  if (!(error instanceof DrizzleQueryError)) {
+    return false;
+  }
+
+  const cause = error.cause as { code?: string } | undefined;
+  return cause?.code === '23505';
+}
+
+export async function createBooking(
+  db: Db,
+  flight: FlightRow,
+  input: CreateBookingInput,
+): Promise<BookingRecord> {
+  const totalPriceAmount = flight.priceAmount * input.passengers.length;
+  const createdAt = new Date();
+  let lastCollision: unknown;
+
+  // A pre-check cannot guard against concurrent requests; the bookings PK
+  // constraint is the source of truth. A unique violation aborts the whole
+  // Postgres transaction, so the retry runs a brand-new transaction.
+  for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
+    const code = generateBookingCode();
+    try {
+      return await db.transaction(async (tx) => {
+        const [booking] = await tx
+          .insert(bookings)
+          .values({
+            code,
+            status: 'confirmed',
+            flightId: flight.id,
+            totalPriceAmount,
+            totalPriceCurrency: PRICE_CURRENCY,
+            contactEmail: input.contact.email,
+            contactPhone: input.contact.phone,
+            createdAt,
+          })
+          .returning();
+
+        await tx.insert(passengers).values(
+          input.passengers.map((passenger) => ({
+            bookingCode: code,
+            ...passenger,
+          })),
+        );
+
+        return { booking, passengers: input.passengers, flight };
+      });
+    } catch (error) {
+      if (isBookingCodeCollision(error)) {
+        // Silent retries would hide a systematically broken code generator
+        console.warn(`[bookings] booking code collision on "${code}", retrying`);
+        lastCollision = error;
+        continue;
+      }
+
+      throw error;
+    }
+  }
+
+  throw new Error('Could not generate a unique booking code', { cause: lastCollision });
 }
