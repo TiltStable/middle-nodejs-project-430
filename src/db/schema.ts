@@ -58,15 +58,19 @@ export const bookings = pgTable('bookings', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
 });
 
-export const passengers = pgTable('passengers', {
-  id: integer('id').primaryKey().generatedByDefaultAsIdentity(),
-  bookingCode: text('booking_code')
-    .notNull()
-    .references(() => bookings.code),
-  firstName: text('first_name').notNull(),
-  lastName: text('last_name').notNull(),
-  // String mode: the contract requires the exact YYYY-MM-DD date, and a JS Date
-  // would shift it to the process timezone when serialized
-  dateOfBirth: date('date_of_birth', { mode: 'string' }).notNull(),
-  documentNumber: text('document_number').notNull(),
-});
+export const passengers = pgTable(
+  'passengers',
+  {
+    id: integer('id').primaryKey().generatedByDefaultAsIdentity(),
+    bookingCode: text('booking_code')
+      .notNull()
+      .references(() => bookings.code),
+    firstName: text('first_name').notNull(),
+    lastName: text('last_name').notNull(),
+    // String mode: the contract requires the exact YYYY-MM-DD date, and a JS Date
+    // would shift it to the process timezone when serialized
+    dateOfBirth: date('date_of_birth', { mode: 'string' }).notNull(),
+    documentNumber: text('document_number').notNull(),
+  },
+  (table) => [index('passengers_booking_code_idx').on(table.bookingCode)],
+);

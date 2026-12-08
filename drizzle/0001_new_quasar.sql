@@ -1,0 +1,1 @@
+CREATE INDEX "passengers_booking_code_idx" ON "passengers" USING btree ("booking_code");

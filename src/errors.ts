@@ -16,7 +16,7 @@ export class ValidationError extends Error {}
 export const notFound = (message: string): ApiError => new ApiError(404, 'not_found', message);
 
 // Client-side framework errors arrive without a contract code — map them by status
-const FRAMEWORK_CODES: Record<number, string> = {
+export const FRAMEWORK_CODES: Record<number, string> = {
   400: 'validation_error',
   403: 'forbidden',
   404: 'not_found',

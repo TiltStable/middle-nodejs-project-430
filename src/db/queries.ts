@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { and, asc, eq, gte, lt } from 'drizzle-orm';
+import { and, asc, eq, gte, lt, sql } from 'drizzle-orm';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
@@ -197,4 +197,48 @@ export async function createBooking(
   }
 
   throw new Error('Could not generate a unique booking code', { cause: lastCollision });
+}
+
+// The course hint advises a standalone lower(last_name) index; this query shape
+// never uses one — passengers are always scoped by booking_code (PK of bookings),
+// so the match runs over a handful of rows of a single booking. The comparison
+// still happens in the database via lower() on both sides.
+export function findBookingForAccess(
+  db: Db,
+  code: string,
+  lastName: string,
+): Promise<typeof bookings.$inferSelect | undefined> {
+  return db
+    .select()
+    .from(bookings)
+    .where(
+      and(
+        eq(bookings.code, code),
+        sql`exists (select 1 from passengers p where p.booking_code = ${bookings.code} and lower(p.last_name) = lower(${lastName}))`,
+      ),
+    )
+    .limit(1)
+    .then((rows) => rows[0]);
+}
+
+export function getPassengersByBookingCode(db: Db, code: string): Promise<BookingPassengerInput[]> {
+  return db
+    .select({
+      firstName: passengers.firstName,
+      lastName: passengers.lastName,
+      dateOfBirth: passengers.dateOfBirth,
+      documentNumber: passengers.documentNumber,
+    })
+    .from(passengers)
+    .where(eq(passengers.bookingCode, code))
+    .orderBy(asc(passengers.id));
+}
+
+export function cancelBooking(db: Db, code: string): Promise<typeof bookings.$inferSelect> {
+  return db
+    .update(bookings)
+    .set({ status: 'cancelled' })
+    .where(eq(bookings.code, code))
+    .returning()
+    .then((rows) => rows[0]);
 }

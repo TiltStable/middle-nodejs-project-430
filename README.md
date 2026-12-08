@@ -70,6 +70,13 @@ curl -X POST http://localhost:8080/api/bookings \
   -d '{"flightId":"fl_0_20261210_0","contact":{"email":"ivan@example.com","phone":"+79991234567"},"passengers":[{"firstName":"Иван","lastName":"Петров","dateOfBirth":"1990-05-20","documentNumber":"1"}]}'
 # 201 {"code":"L2XK9B","status":"confirmed","totalPrice":{"amount":3000,"currency":"RUB"},...
 # пустой passengers / незаполненное поле / неизвестный flightId — 400
+curl "http://localhost:8080/api/bookings/L2XK9B?lastName=%D0%9F%D0%B5%D1%82%D1%80%D0%BE%D0%B2"
+# 200 — бронь целиком; регистр и внешние пробелы фамилии не важны;
+# неверная фамилия или код — 404, тело одинаково для всех неудач
+curl -X POST http://localhost:8080/api/bookings/L2XK9B/cancel \
+  -H "Content-Type: application/json" \
+  -d '{"lastName":"Петров"}'
+# 200 {"code":"L2XK9B","status":"cancelled",...}; повторная отмена допустима
 ```
 
 Проверки качества: `make lint` (oxlint, oxfmt, tsc) и `make test` (vitest;
