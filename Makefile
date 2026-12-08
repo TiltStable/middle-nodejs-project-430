@@ -18,4 +18,7 @@ lint:
 test:
 	npm test -s
 
-.PHONY: install setup build start lint test
+contract:
+	npx tsp compile contract
+
+.PHONY: install setup build start lint test contract
