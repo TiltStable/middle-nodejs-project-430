@@ -60,6 +60,28 @@ describe('app', () => {
     expect(response.body).toContain('fixture-home');
   });
 
+  it('serves index.html at / (direct SPA entry)', async () => {
+    const app = createApp({ publicDir, logger: false });
+
+    const response = await app.inject({ method: 'GET', url: '/' });
+    await app.close();
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['content-type']).toContain('text/html');
+    expect(response.body).toContain('fixture-home');
+  });
+
+  it('serves index.html at /booking/<id> (direct SPA entry)', async () => {
+    const app = createApp({ publicDir, logger: false });
+
+    const response = await app.inject({ method: 'GET', url: '/booking/42' });
+    await app.close();
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['content-type']).toContain('text/html');
+    expect(response.body).toContain('fixture-home');
+  });
+
   it('serves static assets as files, not index.html', async () => {
     const app = createApp({ publicDir, logger: false });
 
