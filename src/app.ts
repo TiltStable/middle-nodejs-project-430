@@ -7,6 +7,7 @@ import Fastify from 'fastify';
 import type { Db } from './db/index.ts';
 import { registerErrorHandler } from './errors.ts';
 import { registerCitiesRoutes } from './routes/cities.ts';
+import { registerFlightsRoutes } from './routes/flights.ts';
 
 export interface CreateAppOptions {
   publicDir?: string;
@@ -29,7 +30,8 @@ export function createApp(options: CreateAppOptions = {}) {
   app.get('/api/health', async () => ({ status: 'ok' }));
 
   registerCitiesRoutes(app, options.db);
-  // future: flights and bookings routes take the same db handle
+  registerFlightsRoutes(app, options.db);
+  // future: bookings routes take the same db handle
 
   registerErrorHandler(app);
 

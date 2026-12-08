@@ -61,6 +61,10 @@ curl http://localhost:8080/api/health
 # {"status":"ok"}
 curl http://localhost:8080/api/cities
 # [{"code":"MOW","name":"Москва","country":"Россия"},{"code":"LED",...
+curl "http://localhost:8080/api/flights?origin=MOW&destination=LED&date=2026-12-10"
+# [{"id":"fl_...","flightNumber":"SU1000","airline":{...},"origin":{...},...
+curl http://localhost:8080/api/flights/fl_0_20261210_0
+# рейс целиком; неизвестный идентификатор — 404 {"code":"not_found",...}
 ```
 
 Проверки качества: `make lint` (oxlint, oxfmt, tsc) и `make test` (vitest;
