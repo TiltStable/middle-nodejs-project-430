@@ -7,7 +7,9 @@
     "node": ">=26"
   },
   "scripts": {
-    "start": "node src/server.ts",
+    "start": "npm run db:migrate && npm run db:seed && node src/server.ts",
+    "db:migrate": "node src/db/migrate.ts",
+    "db:seed": "node src/db/seed.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "oxlint --deny-warnings src tests && oxfmt --check src tests",
@@ -18,14 +20,18 @@
   "dependencies": {
     "@fastify/static": "^11.0.0",
     "@hexlet/js-flight-booking-frontend": "^1.0.1",
-    "fastify": "^5.12.8"
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.8",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
     "@typespec/compiler": "^1.18.1",
     "@typespec/http": "^1.18.0",
     "@typespec/openapi": "^1.18.0",
     "@typespec/openapi3": "^1.18.0",
+    "drizzle-kit": "^0.31.11",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "typescript": "^7.0.2",

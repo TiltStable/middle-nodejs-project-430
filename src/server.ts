@@ -1,8 +1,13 @@
+import { loadDotEnv } from './lib/env.ts';
+import { createDb } from './db/index.ts';
 import { createApp } from './app.ts';
+
+loadDotEnv();
+const db = createDb(process.env.DATABASE_URL);
 
 const port = process.env.PORT ? Number(process.env.PORT) : 8080;
 
-const app = createApp();
+const app = createApp({ db });
 
 try {
   await app.listen({ port, host: '0.0.0.0' });

@@ -4,11 +4,14 @@ import path from 'node:path';
 import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
 
+import type { Db } from './db/index.ts';
 import { registerErrorHandler } from './errors.ts';
+import { registerCitiesRoutes } from './routes/cities.ts';
 
 export interface CreateAppOptions {
   publicDir?: string;
   logger?: boolean;
+  db?: Db;
 }
 
 export function createApp(options: CreateAppOptions = {}) {
@@ -24,6 +27,9 @@ export function createApp(options: CreateAppOptions = {}) {
   app.register(fastifyStatic, { root: publicDir });
 
   app.get('/api/health', async () => ({ status: 'ok' }));
+
+  registerCitiesRoutes(app, options.db);
+  // future: flights and bookings routes take the same db handle
 
   registerErrorHandler(app);
 

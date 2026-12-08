@@ -16,6 +16,7 @@
 
 - TypeScript (без сборки: Node исполняет `.ts` напрямую, нужен Node >= 26)
 - Fastify 5 + @fastify/static (раздача статики и SPA-fallback)
+- PostgreSQL 18 + Drizzle ORM (схема в коде, миграции drizzle-kit)
 - Фронтенд Хекслета: npm-пакет @hexlet/js-flight-booking-frontend (готовая сборка)
 - Тесты: vitest; линт: oxlint + oxfmt; проверка типов: tsc
 
@@ -28,9 +29,23 @@ make install
 make build
 ```
 
-`make install` ставит зависимости через `npm ci`, `make build` раскладывает статику
-фронтенда из пакета в `public/`. Переменная окружения `DATABASE_URL` понадобится
-на шаге подключения базы данных.
+Нужен PostgreSQL 18 (данные живут в базе, в памяти процесса ничего нет).
+Локально удобнее всего контейнер:
+
+```bash
+docker run -d --name flight-booking-pg \
+  -e POSTGRES_PASSWORD=postgres \
+  -e POSTGRES_DB=flight_booking \
+  -e PGDATA=/var/lib/postgresql/data \
+  -p 5432:5432 \
+  -v flight_booking_pgdata:/var/lib/postgresql/data \
+  postgres:18-alpine
+```
+
+Переменная `DATABASE_URL` берётся из `.env` (`cp -n .env.example .env` и при
+необходимости поправьте пароль/имя базы); в проде она приходит из окружения
+хостинга. Схему и справочные данные приложение приводит к нужному виду само:
+`make start` применяет миграции и заполняет справочник, оба шага повторяемы.
 
 ## Использование
 
@@ -44,9 +59,12 @@ make start
 ```bash
 curl http://localhost:8080/api/health
 # {"status":"ok"}
+curl http://localhost:8080/api/cities
+# [{"code":"MOW","name":"Москва","country":"Россия"},{"code":"LED",...
 ```
 
-Проверки качества: `make lint` (oxlint, oxfmt, tsc) и `make test` (vitest).
+Проверки качества: `make lint` (oxlint, oxfmt, tsc) и `make test` (vitest;
+для тестов городов нужен запущенный PostgreSQL и `DATABASE_URL`).
 
 <!-- Запись asciinema добавляется по мере развития проекта — именно это смотрит работодатель -->
 
