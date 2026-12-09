@@ -64,6 +64,11 @@ export function createApp(options: CreateAppOptions = {}) {
 
   app.get('/api/health', async () => ({ status: 'ok' }));
 
+  // Temporary probe route for collector verification — removed in the next commit
+  app.post('/boom', async () => {
+    throw new Error('boom: probe unhandled error');
+  });
+
   registerCitiesRoutes(app, options.db);
   registerFlightsRoutes(app, options.db);
   registerBookingsRoutes(app, options.db);

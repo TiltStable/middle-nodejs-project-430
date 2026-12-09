@@ -20,6 +20,7 @@
   "dependencies": {
     "@fastify/static": "^11.0.0",
     "@hexlet/js-flight-booking-frontend": "^1.0.1",
+    "@sentry/node": "^11.24.0",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
     "pg": "^8.23.1"

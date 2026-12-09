@@ -1,5 +1,7 @@
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
+import { captureMonitoringError } from './lib/monitoring.ts';
+
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -46,7 +48,9 @@ export function registerErrorHandler(app: FastifyInstance): void {
       return;
     }
 
+    // Unhandled errors only: 4xx responses are normal API operation.
     // Details stay in the log, never in the response body
+    captureMonitoringError(error, { url: request.url, method: request.method });
     request.log.error(error);
     reply.code(500).send({ code: 'internal_error', message: 'Внутренняя ошибка сервера' });
   });

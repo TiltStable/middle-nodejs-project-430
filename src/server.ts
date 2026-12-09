@@ -1,8 +1,10 @@
 import { loadDotEnv } from './lib/env.ts';
+import { initMonitoring } from './lib/monitoring.ts';
 import { createDb } from './db/index.ts';
 import { createApp } from './app.ts';
 
 loadDotEnv();
+initMonitoring();
 const db = createDb(process.env.DATABASE_URL);
 
 const port = process.env.PORT ? Number(process.env.PORT) : 8080;
