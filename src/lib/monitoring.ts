@@ -31,9 +31,18 @@ function stripSensitive(event: ErrorEvent): ErrorEvent {
 
 let enabled = false;
 
+// A DSN the SDK cannot parse leaves monitoring "on" while every event is
+// silently dropped — the shape is validated before init instead
+const DSN_PATTERN = /^https:\/\/[^@\s]+@[\w.-]+(:\d+)?\/\d+$/;
+
 export function initMonitoring(dsn: string | undefined = process.env.MONITORING_DSN): boolean {
   enabled = false;
   if (!dsn) {
+    return false;
+  }
+
+  if (!DSN_PATTERN.test(dsn.trim())) {
+    console.error('MONITORING_DSN is malformed, monitoring stays off');
     return false;
   }
 

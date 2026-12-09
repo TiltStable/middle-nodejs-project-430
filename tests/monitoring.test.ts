@@ -76,6 +76,18 @@ describe('initMonitoring', () => {
     expect(initMonitoring()).toBe(false);
     expect(initSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('stays off with a malformed DSN instead of silently dropping events', () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(initMonitoring('not-a-valid-dsn')).toBe(false);
+      expect(initSpy).not.toHaveBeenCalled();
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      expect(String(errorSpy.mock.calls[0]?.[0])).toContain('MONITORING_DSN');
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
 });
 
 describe('beforeSend filtering', () => {
@@ -227,5 +239,30 @@ describe('error handler integration', () => {
     expect(notFound.statusCode).toBe(404);
     expect(unhandled.statusCode).toBe(500);
     expect(captureExceptionSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the canonical 500 body even when the collector call throws', async () => {
+    expect(initMonitoring('https://probe@collector.example/1')).toBe(true);
+    captureExceptionSpy.mockImplementation(() => {
+      throw new Error('collector exploded');
+    });
+
+    try {
+      const app = createApp({ publicDir: staticDir.dir, logger: false });
+      app.get('/boom', async () => {
+        throw new Error('unhandled boom');
+      });
+
+      const response = await app.inject({ method: 'GET', url: '/boom' });
+      await app.close();
+
+      expect(response.statusCode).toBe(500);
+      expect(response.json()).toEqual({
+        code: 'internal_error',
+        message: 'Внутренняя ошибка сервера',
+      });
+    } finally {
+      captureExceptionSpy.mockReset();
+    }
   });
 });

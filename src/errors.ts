@@ -50,8 +50,10 @@ export function registerErrorHandler(app: FastifyInstance): void {
 
     // Unhandled errors only: 4xx responses are normal API operation.
     // Details stay in the log, never in the response body
-    captureMonitoringError(error, { url: request.url, method: request.method });
     request.log.error(error);
     reply.code(500).send({ code: 'internal_error', message: 'Внутренняя ошибка сервера' });
+    // Capture only after the reply is out: a broken collector call can no
+    // longer touch the client-visible contract
+    captureMonitoringError(error, { url: request.url, method: request.method });
   });
 }
