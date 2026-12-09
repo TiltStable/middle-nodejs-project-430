@@ -122,8 +122,7 @@ describe('beforeSend filtering', () => {
       exception: {
         values: [
           {
-            value:
-              'password authentication failed for postgres://db.example:5432/flight_booking',
+            value: 'password authentication failed for postgres://db.example:5432/flight_booking',
           },
           { value: 'plain runtime failure' },
         ],
