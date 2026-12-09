@@ -31,8 +31,9 @@ function stripSensitive(event: ErrorEvent): ErrorEvent {
 
 let enabled = false;
 
-// A DSN the SDK cannot parse leaves monitoring "on" while every event is
-// silently dropped — the shape is validated before init instead
+// The collector contract is https with a numeric project id (Bugsink, Sentry
+// SaaS) — deliberately stricter than the SDK parser: an http:// or
+// path-prefixed collector fails loudly here instead of mis-delivering events
 const DSN_PATTERN = /^https:\/\/[^@\s]+@[\w.-]+(:\d+)?\/\d+$/;
 
 export function initMonitoring(dsn: string | undefined = process.env.MONITORING_DSN): boolean {
@@ -41,12 +42,16 @@ export function initMonitoring(dsn: string | undefined = process.env.MONITORING_
     return false;
   }
 
-  if (!DSN_PATTERN.test(dsn.trim())) {
+  // The SDK would silently reject an untrimmed DSN — validate and initialize
+  // on the same value so a malformed one always fails loudly instead of
+  // leaving monitoring "on" while every event is dropped
+  const normalized = dsn.trim();
+  if (!DSN_PATTERN.test(normalized)) {
     console.error('MONITORING_DSN is malformed, monitoring stays off');
     return false;
   }
 
-  Sentry.init({ dsn, tracesSampleRate: 0, beforeSend: stripSensitive });
+  Sentry.init({ dsn: normalized, tracesSampleRate: 0, beforeSend: stripSensitive });
   enabled = true;
   return true;
 }

@@ -77,6 +77,15 @@ describe('initMonitoring', () => {
     expect(initSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('initializes with the trimmed DSN so SDK parsing cannot silently fail', () => {
+    expect(initMonitoring(' https://probe@collector.example/1 ')).toBe(true);
+    expect(initSpy.mock.calls[0]?.[0]).toEqual({
+      dsn: 'https://probe@collector.example/1',
+      tracesSampleRate: 0,
+      beforeSend: expect.any(Function),
+    });
+  });
+
   it('stays off with a malformed DSN instead of silently dropping events', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
